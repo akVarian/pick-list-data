@@ -1,10 +1,13 @@
 name: Update top decks
 on:
   schedule:
-    - cron: '17 9 * * *'   # daily, ~4-5 AM Eastern
+    - cron: '17 */6 * * *'   # every 6 hours
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: update
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,14 +17,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: cache
           key: tours-${{ github.run_id }}
           restore-keys: tours-
       - run: npm install --no-save linkedom
       - run: node scripts/build.mjs
+        env:
+          BUDGET_MIN: '100'
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: cache
+          key: tours-${{ github.run_id }}
       - name: Commit data
+        if: always()
         run: |
           git config user.name "pick-list-bot"
           git config user.email "pick-list-bot@users.noreply.github.com"

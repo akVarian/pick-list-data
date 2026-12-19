@@ -1,0 +1,29 @@
+name: Update top decks
+on:
+  schedule:
+    - cron: '17 9 * * *'   # daily, ~4-5 AM Eastern
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: tours-${{ github.run_id }}
+          restore-keys: tours-
+      - run: npm install --no-save linkedom
+      - run: node scripts/build.mjs
+      - name: Commit data
+        run: |
+          git config user.name "pick-list-bot"
+          git config user.email "pick-list-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Update top decks $(date -u +%F)" && git push)

@@ -9,10 +9,21 @@ const numOf = s => { const m = String(s ?? '').match(/\d+/); return m ? parseInt
 const nrm = s => String(s || '').toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
+// Limitless rate-limits hard: space requests out, honour Retry-After, and stop at a time budget.
+const GAP = 2500;
+const START = Date.now(), BUDGET = (+process.env.BUDGET_MIN || 100) * 60000;
+const outOfTime = () => Date.now() - START > BUDGET;
+let lastReq = 0;
 async function gj(u) {
-  for (let k = 0; k < 10; k++) {
+  for (let k = 0; k < 12; k++) {
+    const wait = lastReq + GAP - Date.now(); if (wait > 0) await sleep(wait);
+    lastReq = Date.now();
     const r = await fetch(u, { headers: H });
-    if (r.status === 429) { log('rate limited, waiting 30s'); await sleep(30000); continue; }
+    if (r.status === 429) {
+      const ra = Math.min(600, Math.max(30, +r.headers.get('retry-after') || 60 * (k + 1)));
+      log('rate limited, waiting', ra + 's'); await sleep(ra * 1000);
+      if (outOfTime()) break; continue;
+    }
     const t = await r.text();
     try { return JSON.parse(t); } catch { await sleep(8000); }
   }
@@ -82,7 +93,10 @@ async function buildLim(g) {
   try { cache = JSON.parse(fs.readFileSync(cfile, 'utf8')); } catch {}
   const now = new Date().toISOString();
   let used = [], walked = {}, nL = 0, C = null, cnt = {}, miss = {}, last = {}, newest = null, bound = null, done = false, fetched = 0;
+  let partial = false;
+  const saveCache = () => { fs.mkdirSync('cache', { recursive: true }); fs.writeFileSync(cfile, JSON.stringify(cache)); };
   for (let pg = 1; pg <= 200 && !done; pg++) {
+    if (outOfTime()) { partial = true; log(g, 'time budget reached — will continue next run'); break; }
     const r = await gj('https://play.limitlesstcg.com/api/tournaments?game=' + G.lim + '&limit=50&page=' + pg);
     if (!r || !r.length) break;
     for (let i = 0; i < r.length && !done; i++) {
@@ -90,7 +104,11 @@ async function buildLim(g) {
       if (t.date > now) continue;
       if (G.fmt && t.format && String(t.format).toUpperCase() !== G.fmt) continue;
       let T = cache.tours[t.id];
-      if (!T || T.err || !T.sets) { T = await readTour(t, G, cache); cache.tours[t.id] = T; fetched++; await sleep(900); }
+      if (!T || T.err || !T.sets) {
+        if (outOfTime()) { partial = true; done = true; break; }
+        T = await readTour(t, G, cache); cache.tours[t.id] = T; fetched++;
+        if (fetched % 20 === 0) saveCache();
+      }
       walked[t.id] = 1; used.push(t.id);
       if (T.nl) {
         nL++;
@@ -108,11 +126,9 @@ async function buildLim(g) {
       }
     }
     log(g, 'page', pg, '·', used.length, 'tournaments', fetched ? `(${fetched} new)` : '');
-    await sleep(400);
   }
-  for (const id of Object.keys(cache.tours)) if (!walked[id]) delete cache.tours[id];
-  fs.mkdirSync('cache', { recursive: true });
-  fs.writeFileSync(cfile, JSON.stringify(cache));
+  if (!partial) for (const id of Object.keys(cache.tours)) if (!walked[id]) delete cache.tours[id];
+  saveCache();
   // merge the current-format tournaments into one block (same totals the Pick List computes)
   const M = { date: now, decks: {}, dn: {}, agg: {}, nl: 0 };
   for (const id of used) {
@@ -124,7 +140,7 @@ async function buildLim(g) {
       for (const k of Object.keys(T.agg[d].c)) A.c[k] = (A.c[k] || 0) + T.agg[d].c[k];
     }
   }
-  return slim({ v2: 1, hosted: 1, at: Date.now(), newest, bound: bound ? String(bound).slice(0, 10) : null, ntours: used.length, tours: { all: M }, use: ['all'], names: cache.names, nm: cache.nm });
+  return slim({ v2: 1, hosted: 1, at: Date.now(), newest, bound: bound ? String(bound).slice(0, 10) : null, ntours: used.length, partial: partial ? 1 : undefined, tours: { all: M }, use: ['all'], names: cache.names, nm: cache.nm });
 }
 
 const INKS = ['amber', 'amethyst', 'emerald', 'ruby', 'sapphire', 'steel'];
@@ -178,7 +194,7 @@ async function buildInk(g) {
 const only = process.argv.slice(2);
 let failed = 0;
 fs.mkdirSync('data', { recursive: true });
-for (const g of Object.keys(GAMES)) {
+for (const g of ['op', 'lorcana', 'riftbound', 'pokemon']) {
   if (only.length && !only.includes(g)) continue;
   try {
     const out = GAMES[g].src === 'ink' ? await buildInk(g) : await buildLim(g);

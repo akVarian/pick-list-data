@@ -110,7 +110,7 @@ If you sort picks into two 25-slot trays (A and B, 50 slots per set), tap **Tray
 - Cards get slots by set: A1–A25, then B1–B25.
 - Slots 1–20 are the 5×4 grid, 21–24 are the four small slots at the top right, and 25 is the big slot at the bottom right.
 - While sifting, the result shows the slot to use, e.g. **PICK → A7**.
-- On a phone, turn it sideways to see the full tray.
+- On a phone, tap **Full screen** to see the tray sideways with bigger slots, even if your phone's auto-rotate is off. Tap **Exit** to go back.
 
 ---
 

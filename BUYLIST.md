@@ -2,7 +2,7 @@
 
 Buy List is a second bookmark. It finds cheap TCGplayer listings for tournament playables you are missing or low on, best margin first. It works with Pokémon, One Piece, Lorcana and Riftbound.
 
-It never buys anything. **Open** takes you to the seller's listing, and you place the order.
+It never buys anything. **Add all to cart** puts a seller's cards in your TCGplayer cart, **Open** takes you to a single listing, and you place the order.
 
 Your stock is read live from your own TCGTracking account and passed to your TCGplayer tab. It is not saved to GitHub.
 
@@ -30,5 +30,6 @@ Change the rules under **Settings** in the TCGTracking tab. **Check again** can 
 
 - Cards in at least 25% of lists for the top 25 decks
 - Near Mint, English, 3 or more sold per day, seller rating 98% or higher
-- At least 30% margin after keeping 78% of the sale price
+- At least 30% margin after 6% sales tax on the purchase and keeping 78% of the sale price
 - Photo listings are shown separately, because they can be a different version or damaged
+- Mass quantity: sellers with 40 or more of one card and free shipping over $5

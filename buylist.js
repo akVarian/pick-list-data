@@ -5,10 +5,10 @@
 if(window.__byl){window.__byl.show();return}
 var TT='https://tcgtracking.com',TP='https://www.tcgplayer.com';
 var GAMES={pokemon:['Pokémon',3,'pokemon'],onepiece:['One Piece',68,'op'],lorcana:['Lorcana',71,'lorcana'],riftbound:['Riftbound',89,'riftbound']};
-var DEF={games:['pokemon','onepiece','lorcana','riftbound'],decks:25,pct:25,base:8,cap:50,scan:60,floor:.35,keep:78,margin:30,perDay:3,rating:98,every:0};
+var DEF={games:['pokemon','onepiece','lorcana','riftbound'],decks:25,pct:25,base:8,cap:50,scan:60,floor:.35,keep:78,tax:6,margin:30,perDay:3,rating:98,mass:40,every:0};
 var onTP=/(^|\.)tcgplayer\.com$/.test(location.hostname);
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})};
-var money=function(n){return'$'+Number(n).toFixed(2)};
+var money=function(n){return(n<0?'-':'')+'$'+Math.abs(Number(n)).toFixed(2)};
 var sleep=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
 
 /* ---------- shell ---------- */
@@ -84,7 +84,7 @@ async function listings(pid,min,from){
  if(!r.ok)throw new Error('HTTP '+r.status);await sleep(120);return(await r.json()).results[0]}
 
 async function deals(g,o,say){
- var N=g.need.slice(0,o.scan),jobs=[],S={},photo=[],lines=[],errs=0,c=0,keep=o.keep/100,mm=o.margin/100;
+ var N=g.need.slice(0,o.scan),jobs=[],S={},photo=[],lines=[],errs=0,c=0,keep=o.keep/100,mm=o.margin/100,tx=1+o.tax/100;
  N.forEach(function(x,i){x.p.forEach(function(p){jobs.push([i,p])})});
  await Promise.all([0,1,2,3].map(async function(){while(c<jobs.length&&errs<10){var job=jobs[c++],i=job[0],p=job[1],x=N[i];say(g.label+': checking listings… '+c+' of '+jobs.length);
   try{
@@ -93,26 +93,30 @@ async function deals(g,o,say){
    if(!Object.values(V).some(function(f){return f.d>=o.perDay}))continue;
    var a=await listings(p,1,0),all=a.results;
    if(a.totalResults>50)for(var k=0;k<2;k++){var m=await listings(p,x.buy>=8?3:2,k*50);all=all.concat(m.results);if(m.totalResults<=(k+1)*50)break}
+   if(a.totalResults>50)all=all.concat((await listings(p,o.mass,0)).results);
    var seen={};all=all.filter(function(l){if(seen[l.listingId]||/^OrionTCG26$/i.test(l.sellerName))return false;return seen[l.listingId]=1});
    Object.keys(V).forEach(function(v){var f=V[v];if(f.d<o.perDay)return;
     var A=all.filter(function(l){return l.printing===v}).sort(function(a,b){return a.price-b.price});if(!A.length)return;
     var std=A.filter(function(l){return l.listingType==='standard'});if(!std.length)return;
     var comp=std[Math.min(4,std.length-1)].price,sell=Math.min(f.m,comp);if(f.m<=1)sell=Math.max(o.floor,sell);
-    A.forEach(function(l){var pr=sell*keep-l.price;if(pr<.05||pr/l.price<mm)return;
-     var e={i:i,p:p,v:v,price:l.price,q:l.quantity,pr:pr,mg:pr/l.price,d:f.d,m:f.m,sell:sell,u:l.price<=comp*.8,k:l.sellerKey,sn:l.sellerName,sr:l.sellerRating,sh:l.shippingPrice};
+    A.forEach(function(l){var pr=sell*keep-l.price*tx;if(pr<.05||pr/(l.price*tx)<mm)return;
+     var e={i:i,p:p,v:v,price:l.price,q:l.quantity,pr:pr,mg:pr/(l.price*tx),d:f.d,m:f.m,sell:sell,u:l.price<=comp*.8,k:l.sellerKey,sn:l.sellerName,sr:l.sellerRating,sh:l.shippingPrice,sku:l.productConditionId,sid:l.sellerId,over:l.sellerShippingPrice};
      if(l.listingType!=='standard'){photo.push(e);return}
      if(l.sellerRating<o.rating)return;lines.push(e);
      var s=S[e.k]=S[e.k]||{k:e.k,n:e.sn,r:e.sr,ship:0,over:l.sellerShippingPrice,l:[]};s.ship=Math.max(s.ship,e.sh);s.l.push(e)})})
   }catch(e){errs++}}}));
  var rem=N.map(function(x){return x.buy}),out=[];
  function cart(s){var u={},K=[],cost=0,gain=0,q=0;s.l.slice().sort(function(a,b){return b.mg-a.mg}).forEach(function(l){var t=Math.min(l.q,rem[l.i]-(u[l.i]||0));if(t<=0)return;u[l.i]=(u[l.i]||0)+t;cost+=t*l.price;gain+=t*l.pr;q+=t;K.push(Object.assign({},l,{take:t}))});
-  var sh=cost>=5?s.over:s.ship;return{s:s,L:K,c:cost,q:q,sh:sh,pf:gain-sh,mg:q?(gain-sh)/(cost+sh):0}}
+  var sh=cost>=5?s.over:s.ship;return{s:s,L:K,c:cost,q:q,sh:sh,pf:gain-sh,tax:cost*(tx-1),mg:q?(gain-sh)/(cost*tx+sh):0}}
  function left(){return Object.values(S).filter(function(s){return!out.some(function(b){return b.s===s})}).map(cart).filter(function(b){return b.pf>0}).sort(function(a,b){return b.mg-a.mg})}
  while(out.length<6){var b=left().find(function(b){return b.sh===0&&b.pf>=2});if(!b)break;b.L.forEach(function(l){rem[l.i]-=l.take});out.push(b)}
  var used={};out.forEach(function(b){used[b.s.k]=1});
  var solo=lines.filter(function(l){return l.u&&!used[l.k]}).map(function(l){var t=Math.min(l.q,rem[l.i]),sh=l.sh;if(S[l.k].over===0&&t*l.price>=5)sh=0;return Object.assign({},l,{take:t,ship:sh,net:t*l.pr-sh})}).filter(function(l){return l.net>=1}).sort(function(a,b){return b.net-a.net}).slice(0,8);
+ /* big lots from sellers who ship free over $5, two best per card */
+ var per={},mass=lines.filter(function(l){return l.q>=o.mass&&l.over===0&&l.q*l.price>=5}).sort(function(a,b){return b.mg-a.mg||b.q-a.q}).filter(function(l){per[l.i]=(per[l.i]||0)+1;return per[l.i]<=2}).slice(0,6)
+  .map(function(l){return Object.assign({},l,{take:Math.min(l.q,Math.max(o.cap,Math.ceil(5/l.price-1e-9)))})});
  photo=photo.filter(function(l){return l.pr>=1}).sort(function(a,b){return b.pr-a.pr}).slice(0,4);
- return{g:g,N:N,baskets:out,solo:solo,photo:photo,errs:errs,stopped:errs>=10,near:left().filter(function(b){return b.sh>0&&b.pf>=1}).slice(0,3)};
+ return{g:g,N:N,tx:tx-1,baskets:out,solo:solo,mass:mass,photo:photo,errs:errs,stopped:errs>=10,near:left().filter(function(b){return b.sh>0&&b.pf>=1}).slice(0,3)};
 }
 
 /* ---------- screens ---------- */
@@ -121,14 +125,33 @@ function row(R,l){var x=R.N[l.i];
  return'<div class="row"><img alt="" loading="lazy" src="https://tcgplayer-cdn.tcgplayer.com/product/'+(+l.p)+'_200w.jpg"><div class="t"><b>'+esc(x.n)+'</b>'+(l.v!=='Normal'?' · '+esc(l.v):'')+(l.u?' <span class="tag">Undercut</span>':'')+
  '<div>'+(l.take?l.take+' at ':'')+money(l.price)+' · market '+money(l.m)+'</div><div class="sub">'+Math.round(l.d)+' sold/day · you have '+x.q+' · sell est. '+money(l.sell)+' · margin '+Math.round(l.mg*100)+'%</div></div>'+
  '<a class="btn go" target="_blank" rel="noopener" href="'+esc(link(l.p,l.k))+'">Open</a></div>'}
-function basket(R,b){return'<div class="card"><h3>'+esc(b.s.n)+'</h3><div>'+b.q+' cards · '+money(b.c)+' + '+(b.sh?money(b.sh)+' shipping':'free shipping')+'</div><div class="pf">Est. profit '+money(b.pf)+' · '+Math.round(b.mg*100)+'% margin</div><div class="sub">'+esc(R.g.label)+' · rating '+Number(b.s.r).toFixed(1)+'%</div>'+b.L.map(function(l){return row(R,l)}).join('')+'</div>'}
+/* adds one listing to the signed-in user's own cart, the same way the site's Add to Cart button does. Never checks out. */
+var cartKey='',busyCart=false,scanning=false;
+async function addItem(l){
+ if(!cartKey){var u=await fetch('https://mpapi.tcgplayer.com/v2/user',{credentials:'include'});if(!u.ok)throw new Error('could not read your cart');
+  cartKey=(((await u.json()).results||[])[0]||{}).cartKey||'';if(!cartKey)throw new Error('no cart found. Sign in to TCGplayer, or add any one card to your cart by hand first')}
+ var r=await fetch('https://mpgateway.tcgplayer.com/v1/cart/'+encodeURIComponent(cartKey)+'/item/add',{method:'POST',credentials:'include',headers:{'content-type':'application/json'},body:JSON.stringify({sku:l.sku,customListingKey:null,sellerId:l.sid,channelId:0,requestedQuantity:l.take,price:l.price,isDirect:false,countryCode:'US'})});
+ var j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok||(j&&j.errors&&j.errors.length))throw new Error((j&&j.errors&&j.errors[0]&&j.errors[0].message)||'HTTP '+r.status)}
+async function addAll(btn,list,out){
+ if(busyCart)return;busyCart=true;btn.disabled=true;var name=btn.textContent,ok=0,bad=[];
+ for(var i=0;i<list.length;i++){var x=list[i];if(x.l.added)continue;btn.textContent='Adding '+(i+1)+' of '+list.length+'…';
+  try{await addItem(x.l);x.l.added=1;ok+=x.l.take}catch(e){bad.push(x.n+' ('+e.message+')');if(!cartKey)break}
+  await sleep(300)}
+ busyCart=false;btn.textContent=bad.length?name:'Added';btn.disabled=!bad.length;
+ out.innerHTML=(ok?'<b>'+ok+' cards added.</b> ':'')+(bad.length?'<span class="err">Not added: '+esc(bad.join('; '))+'.</span> ':'')+'<a target="_blank" rel="noopener" href="'+TP+'/cart">View cart</a>'}
+function basket(R,b,n){return'<div class="card"><h3>'+esc(b.s.n)+'</h3><div>'+b.q+' cards · '+money(b.c)+' + '+(b.sh?money(b.sh)+' shipping':'free shipping')+' + '+money(b.tax)+' tax = <b>'+money(b.c+b.sh+b.tax)+'</b></div><div class="pf">Est. profit '+money(b.pf)+' · '+Math.round(b.mg*100)+'% margin</div><div class="sub">'+esc(R.g.label)+' · rating '+Number(b.s.r).toFixed(1)+'%</div><div style="margin:8px 0"><button class="go" data-add="'+n+'"'+(scanning?' disabled':'')+'>Add all to cart</button> <span class="sub" role="status"></span></div>'+b.L.map(function(l){return row(R,l)}).join('')+'</div>'}
+
+function massText(R,l){var x=R.N[l.i],m=x.s?(x.q+l.take)/(x.s/3):0,free=l.take*l.price>=5-1e-9;
+ return l.take+' for '+money(l.take*l.price)+' + '+(free?'free shipping':money(l.sh)+' shipping')+' + '+money(l.take*l.price*R.tx)+' tax · <span class="pf">est. profit '+money(l.take*l.pr-(free?0:l.sh))+'</span><br>'+(x.s?'You sold '+x.s+' in 90 days, so this plus your '+x.q+' in stock is about '+(m<1?'1 month or less':Math.round(m)+' month'+(Math.round(m)===1?'':'s'))+' of sales':'You have no sales of this card in 90 days')}
+function massRow(R,l,n){return row(R,Object.assign({},l,{take:0}))+'<div class="sub" style="padding:0 0 12px"><b>'+esc(l.sn)+'</b> has '+l.q+' · rating '+Number(l.sr).toFixed(1)+'%<div data-mt="'+n+'">'+massText(R,l)+'</div><div style="margin-top:8px"><label>Quantity <input type="number" min="1" max="'+l.q+'" value="'+l.take+'" data-mq="'+n+'" style="width:80px;font:15px system-ui;padding:7px;border:1px solid #b9bec7;border-radius:7px;background:#fff;color:#17191c"></label> <button class="go" data-mass="'+n+'"'+(scanning?' disabled':'')+'>Add to cart</button> <span role="status"></span></div></div>'}
 
 function store(k,v){try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||'null');localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
 
 function gapScreen(){
  var o=Object.assign({},DEF,store('byl_set')||{}),data=[],cur='',busy=false,buyers=[];
  $('#acts').innerHTML='<button id="ref">Refresh</button><button class="go" id="find" disabled>Find deals</button>';
- var F=[['decks','Top decks to use',1,100],['pct','Card in at least (% of lists)',1,100],['base','Copies to keep of each playable',1,50],['cap','Most copies of any card',2,200],['scan','Cards to check per game',10,150],['floor','Lowest price you sell at ($)',.01,10],['keep','You keep after fees and postage (%)',30,100],['margin','Smallest margin (%)',5,500],['perDay','Sold per day, at least',0,500],['rating','Seller rating, at least (%)',80,100]];
+ var F=[['decks','Top decks to use',1,100],['pct','Card in at least (% of lists)',1,100],['base','Copies to keep of each playable',1,50],['cap','Most copies of any card',2,200],['scan','Cards to check per game',10,150],['floor','Lowest price you sell at ($)',.01,10],['keep','You keep after fees and postage (%)',30,100],['tax','Sales tax you pay (%)',0,15],['margin','Smallest margin after tax (%)',5,500],['perDay','Sold per day, at least',0,500],['rating','Seller rating, at least (%)',80,100],['mass','Mass quantity means at least this many',10,1000]];
  $('#in').innerHTML='<p class="st" id="st" role="status"></p><div class="chips" id="gm"></div><details><summary>Settings</summary><div class="set">'+F.map(function(f){return'<label>'+f[1]+'<input type="number" step="any" min="'+f[2]+'" max="'+f[3]+'" data-k="'+f[0]+'" value="'+esc(o[f[0]])+'"></label>'}).join('')+'<label>Check again while the TCGplayer tab is open<select id="ev">'+[[0,'Off'],[3,'Every 3 hours'],[6,'Every 6 hours'],[12,'Every 12 hours']].map(function(e){return'<option value="'+e[0]+'"'+(+o.every===e[0]?' selected':'')+'>'+e[1]+'</option>'}).join('')+'</select></label></div></details><div id="ls"></div>';
  var say=function(t,bad){$('#st').textContent=t;$('#st').className='st'+(bad?' err':'')};
  var chips=function(){$('#gm').innerHTML=Object.keys(GAMES).map(function(g){var on=o.games.indexOf(g)>=0;return'<button class="chip'+(on?' on':'')+'" aria-pressed="'+on+'" data-g="'+g+'">'+GAMES[g][0]+'</button>'}).join('')};
@@ -151,31 +174,37 @@ function gapScreen(){
 }
 
 function dealScreen(){
- var D=window.__bylData,busy=false,timer=0,wait=null;window.__bylData=null;
+ var D=window.__bylData,carts=[],big=[],nfree=0,busy=false,timer=0,wait=null;window.__bylData=null;
  $('#acts').innerHTML='<button id="ref">Check again</button>';
  $('#in').innerHTML='<p class="st" id="st" role="status"></p><div id="ls"></div>';
  var say=function(t,bad){$('#st').textContent=t;$('#st').className='st'+(bad?' err':'')};
- async function run(){if(busy)return;busy=true;$('#ref').disabled=true;clearTimeout(timer);var Rs=[],stop=false;
+ async function run(){if(busy||busyCart)return;busy=scanning=true;$('#ref').disabled=true;clearTimeout(timer);var Rs=[],stop=false;
   for(var g of D.data){if(stop)break;var R;try{R=await deals(g,D.set,say)}catch(e){R=null}if(R){Rs.push(R);stop=R.stopped}draw(Rs)}
-  busy=false;$('#ref').disabled=false;
-  var n=Rs.reduce(function(s,R){return s+R.baskets.length+R.solo.length},0),er=Rs.reduce(function(s,R){return s+R.errs},0);
+  busy=scanning=false;$('#ref').disabled=false;draw(Rs);
+  var n=Rs.reduce(function(s,R){return s+R.baskets.length+R.solo.length+R.mass.length},0),er=Rs.reduce(function(s,R){return s+R.errs},0);
   var at=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   if(stop)say('TCGplayer stopped answering, so I stopped checking. Wait a while before you try again.',1);
   else{say((n?n+' deals found':'No deals pass your rules right now')+'. Checked at '+at+'.'+(er?' '+er+' cards could not be checked.':''));if(+D.set.every)timer=setTimeout(again,D.set.every*36e5)}
   document.title=(n?'('+n+') ':'')+'Buy List deals'}
- function draw(Rs){var h='',bs=[],so=[],ne=[],ph=[];
-  Rs.forEach(function(R){R.baskets.forEach(function(b){bs.push([R,b])});R.solo.forEach(function(l){so.push([R,l])});R.near.forEach(function(b){ne.push([R,b])});R.photo.forEach(function(l){ph.push([R,l])})});
-  var mg=function(a,b){return b[1].mg-a[1].mg};bs.sort(mg);so.sort(mg);ne.sort(mg);
-  if(bs.length)h+='<h2>Free shipping</h2>'+bs.map(function(x){return basket(x[0],x[1])}).join('');
-  if(so.length)h+='<h2>Undercut singles</h2><div class="card">'+so.map(function(x){return row(x[0],x[1])+'<div class="sub">'+esc(x[1].sn)+' · '+(x[1].ship?money(x[1].ship)+' shipping':'free shipping')+' · <span class="pf">est. profit '+money(x[1].net)+'</span></div>'}).join('')+'</div>';
-  if(ne.length)h+='<h2>Good, but charges shipping</h2>'+ne.map(function(x){return basket(x[0],x[1])}).join('');
+ function draw(Rs){var h='',bs=[],so=[],ne=[],ph=[],ms=[];
+  Rs.forEach(function(R){R.baskets.forEach(function(b){bs.push([R,b])});R.solo.forEach(function(l){so.push([R,l])});R.mass.forEach(function(l){ms.push([R,l])});R.near.forEach(function(b){ne.push([R,b])});R.photo.forEach(function(l){ph.push([R,l])})});
+  var mg=function(a,b){return b[1].mg-a[1].mg};bs.sort(mg);so.sort(mg);ms.sort(mg);big=ms;ne.sort(mg);
+  carts=bs.concat(ne);
+  if(bs.length)h+='<h2>Free shipping</h2>'+(bs.length>1&&!busy?'<div style="margin:0 0 12px"><button class="go" data-add="all">Add all '+bs.length+' deals to cart ('+money(bs.reduce(function(s,x){return s+x[1].c},0))+' + tax)</button> <span class="sub" role="status"></span></div>':'')+bs.map(function(x,i){return basket(x[0],x[1],i)}).join('');nfree=bs.length;
+  if(so.length)h+='<h2>Undercut singles</h2><div class="card">'+so.map(function(x){return row(x[0],x[1])+'<div class="sub">'+esc(x[1].sn)+' · '+(x[1].ship?money(x[1].ship)+' shipping':'free shipping')+' · '+money(x[1].take*x[1].price*x[0].tx)+' tax · <span class="pf">est. profit '+money(x[1].net)+'</span></div>'}).join('')+'</div>';
+  if(ms.length)h+='<h2>Mass quantity, free shipping</h2><div class="card">'+ms.map(function(x,i){return massRow(x[0],x[1],i)}).join('')+'</div>';
+  if(ne.length)h+='<h2>Good, but charges shipping</h2>'+ne.map(function(x,i){return basket(x[0],x[1],bs.length+i)}).join('');
   if(ph.length)h+='<h2>Photo listings: look before you buy</h2><p class="st">These can be a different version or damaged.</p><div class="card">'+ph.map(function(x){return row(x[0],x[1])}).join('')+'</div>';
-  if(h)h+='<p class="st">Profit is an estimate. It assumes every card sells at the "sell est." price and you keep '+esc(D.set.keep)+'% of it.</p>';
+  if(h)h+='<p class="st">Profit is an estimate. It assumes every card sells at the "sell est." price and you keep '+esc(D.set.keep)+'% of it. Your cost includes '+esc(D.set.tax)+'% sales tax.</p>';
   $('#ls').innerHTML=h}
  /* fresh stock comes from the TCGTracking tab; if that tab is closed, use what we have */
  function again(){if(busy||wait)return;if(!window.opener||window.opener.closed){run();return}say('Reading your latest stock from the TCGTracking tab…');
   wait=setTimeout(function(){wait=null;run()},180000);window.opener.postMessage({bylHello:1,refresh:1},TT)}
  window.addEventListener('message',function(e){if(e.origin!==TT||!e.data||!e.data.byl||!wait)return;clearTimeout(wait);wait=null;if(e.data.data.length)D=e.data;run()});
+ $('#ls').oninput=function(e){var k=e.target.dataset.mq;if(k==null)return;var x=big[+k],v=Math.floor(+e.target.value);if(!(v>=1&&v<=x[1].q))return;x[1].take=v;x[1].added=0;root.querySelector('[data-mt="'+k+'"]').innerHTML=massText(x[0],x[1])};
+ $('#ls').onclick=function(e){var g=e.target.closest('[data-mass]');if(g&&!busy){var y=big[+g.dataset.mass];addAll(g,[{l:y[1],n:y[0].N[y[1].i].n}],g.nextElementSibling);return}
+  var b=e.target.closest('[data-add]');if(!b||busy)return;var k=b.dataset.add,pick=k==='all'?carts.slice(0,nfree):[carts[+k]],list=[];
+  pick.forEach(function(x){x[1].L.forEach(function(l){list.push({l:l,n:x[0].N[l.i].n})})});addAll(b,list,b.nextElementSibling)};
  $('#ref').onclick=again;run();
 }
 if(onTP){if(window.__bylData)dealScreen();else $('#in').textContent='Open this tab with Find deals on tcgtracking.com first.'}else gapScreen();

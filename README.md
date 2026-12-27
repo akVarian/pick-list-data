@@ -6,6 +6,8 @@ It works with **One Piece, Pokémon, Lorcana and Riftbound**.
 
 With **Sift**, your phone camera scans each card. A sound plays if the card is on your pick list. No sound means it goes to bulk.
 
+See also [Buy List](BUYLIST.md), which finds cheap listings for the playables you are missing.
+
 ---
 
 ## What you need

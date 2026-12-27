@@ -33,3 +33,4 @@ Change the rules under **Settings** in the TCGTracking tab. **Check again** can 
 - At least 30% margin after 6% sales tax on the purchase and keeping 78% of the sale price
 - Photo listings are shown separately, because they can be a different version or damaged
 - Mass quantity: sellers with 40 or more of one card and free shipping over $5
+- **Best buys** come first: at least $0.50 profit per card and 15% margin after tax, ranked by total profit and sales speed. They include your own fast sellers (6 or more sold in 90 days and running low), not only tournament playables

@@ -8,6 +8,8 @@ With **Sift**, your phone camera scans each card. A sound plays if the card is o
 
 See also [Buy List](BUYLIST.md), which finds cheap listings for the playables you are missing.
 
+For picking orders on your phone, see [Assisted Pick](ASSISTEDPICK.md).
+
 ---
 
 ## What you need

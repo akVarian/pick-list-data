@@ -122,7 +122,7 @@ If you sort picks into two 25-slot trays (A and B, 50 slots per set), tap **Tray
 
 This repo updates the tournament data automatically every 6 hours:
 
-- One Piece and Pokémon: Limitless (tournaments since the newest set came out)
+- One Piece and Pokémon: Limitless (tournaments since the newest set came out; One Piece goes by the newest main OP set and skips Extra format)
 - Lorcana: InkDecks
 - Riftbound: RiftDecks
 

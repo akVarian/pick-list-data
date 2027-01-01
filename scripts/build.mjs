@@ -39,7 +39,7 @@ async function ftext(u) {
 }
 
 const GAMES = {
-  op: { lim: 'OP', fmt: '', lkey: x => x.set + '-' + x.number, nameSecs: null },
+  op: { lim: 'OP', fmt: '', skipFmt: 'EXTRA', mainSet: /^OP\d+$/, lkey: x => x.set + '-' + x.number, nameSecs: null },
   pokemon: { lim: 'PTCG', fmt: 'STANDARD', lkey: x => String(x.set).toUpperCase() + '-' + numOf(x.number), nameSecs: { trainer: 1, energy: 1 } },
   lorcana: { src: 'ink', site: { name: 'InkDecks', base: 'https://inkdecks.com', list: '/lorcana-metagame/core', link: '/lorcana-metagame/core/', trends: (h) => h + '/card-trends', col: 2, ink: 1 } },
   riftbound: { src: 'ink', site: { name: 'RiftDecks', base: 'https://riftdecks.com', list: '/legends', link: '/legends/constructed/', trends: (h, slug) => '/legends/' + slug + '/card-trends', col: 5 } },
@@ -86,6 +86,14 @@ async function readTour(t, G, cache) {
   return T;
 }
 
+// Sets that can mark the start of the format. One Piece uses only the newest main booster (OPnn):
+// starter decks, reprints and rarely played sets come and go and would cut the format short.
+function formatSets(sets, G) {
+  if (!G.mainSet) return sets;
+  const main = sets.filter(c => G.mainSet.test(c)).sort((a, b) => numOf(b) - numOf(a));
+  return main.length ? main.slice(0, 1) : sets;
+}
+
 async function buildLim(g) {
   const G = GAMES[g];
   const cfile = `cache/${g}.json`;
@@ -103,11 +111,16 @@ async function buildLim(g) {
       const t = r[i];
       if (t.date > now) continue;
       if (G.fmt && t.format && String(t.format).toUpperCase() !== G.fmt) continue;
+      if (G.skipFmt && String(t.format || '').toUpperCase() === G.skipFmt) continue;
       let T = cache.tours[t.id];
       if (!T || T.err || !T.sets) {
         if (outOfTime()) { partial = true; done = true; break; }
         T = await readTour(t, G, cache); cache.tours[t.id] = T; fetched++;
         if (fetched % 20 === 0) saveCache();
+      } else if (G.mainSet && Date.now() - Date.parse(t.date) < 2 * 864e5 && !outOfTime()) {
+        // recent event: it may have been read mid-event. Organizers can hide lists later, so never trade lists for none.
+        const N = await readTour(t, G, cache); fetched++;
+        if (!N.err && N.nl >= (T.nl || 0) && Object.keys(N.decks).length) { T = N; cache.tours[t.id] = T; }
       }
       walked[t.id] = 1; used.push(t.id);
       if (T.nl) {
@@ -116,7 +129,7 @@ async function buildLim(g) {
         cs.forEach(c => { last[c] = used.length - 1; });
         if (!C) {
           cs.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
-          if (nL >= 10) { C = Object.keys(cnt).filter(c => cnt[c] >= 3); C.forEach(c => { miss[c] = 0; }); }
+          if (nL >= 10) { C = formatSets(Object.keys(cnt).filter(c => cnt[c] >= 3), G); C.forEach(c => { miss[c] = 0; }); }
         } else {
           for (const c of C) {
             if (T.sets[c]) miss[c] = 0;
@@ -140,7 +153,7 @@ async function buildLim(g) {
       for (const k of Object.keys(T.agg[d].c)) A.c[k] = (A.c[k] || 0) + T.agg[d].c[k];
     }
   }
-  return slim({ v2: 1, hosted: 1, at: Date.now(), newest, bound: bound ? String(bound).slice(0, 10) : null, ntours: used.length, partial: partial ? 1 : undefined, tours: { all: M }, use: ['all'], names: cache.names, nm: cache.nm });
+  return slim({ v2: 1, hosted: 1, at: Date.now(), newest, bound: bound ? String(bound).slice(0, 10) : null, ntours: used.filter(id => cache.tours[id] && Object.keys(cache.tours[id].decks).length).length, partial: partial ? 1 : undefined, tours: { all: M }, use: ['all'], names: cache.names, nm: cache.nm });
 }
 
 const INKS = ['amber', 'amethyst', 'emerald', 'ruby', 'sapphire', 'steel'];

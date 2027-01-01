@@ -110,7 +110,7 @@ Open **Settings**. Your choices are saved separately for each game on each devic
 - *Soft tick for bulk cards*: a quiet click for bulk cards, so you know each scan happened.
 - *Test pick sound* / *Test unread sound*: check your volume.
 
-**6-card photo:** choose *6-card photo* at the top of Sift to read several cards at once.
+**6-card photo:** choose *6 cards* at the top of Sift to read several cards at once.
 1. Lay out up to 6 cards, flat and not overlapping, then tap the picture to take the photo.
 2. The photo freezes. **Green** = pull it (with the tray slot if Tray is on), **gray** = bulk, **red ?** = not sure, so leave it out for the next photo. A card with no outline wasn't found.
 3. Tap again for the next cards. **Retake** throws away that photo and its counts.

@@ -43,7 +43,7 @@ var SKIP=/^N:(basic )?(grass|fire|water|lightning|psychic|fighting|darkness|meta
 var J=async function(u){var r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()};
 
 async function gaps(game,o,say){
- var G=GAMES[game],d=await J('https://raw.githubusercontent.com/akVarian/pick-list-data/main/data/'+G[2]+'.json');
+ var G=GAMES[game],d=await J('https://raw.githubusercontent.com/enzikami2/pick-list-data/main/data/'+G[2]+'.json');
  var cnt={},ag={},play={};
  (d.use||Object.keys(d.tours)).forEach(function(k){var t=d.tours[k];if(!t)return;
   for(var x in t.decks)cnt[x]=(cnt[x]||0)+t.decks[x];

@@ -15,7 +15,7 @@ Nothing is saved to GitHub.
 Copy this whole line. It is the bookmark's URL:
 
 ```
-javascript:(function(){if(window.__tap){window.__tap.show();return}var U='https://raw.githubusercontent.com/akVarian/pick-list-data/main/assistedpick.js';function run(c){var x=document.createElement('script');x.textContent=c;document.body.appendChild(x);x.remove()}fetch(U,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){if(c.indexOf('__tap')<0)throw 0;try{localStorage.setItem('tap_full',c)}catch(e){}run(c)}).catch(function(){var c=localStorage.getItem('tap_full');if(c)run(c);else alert('Could not load Assisted Pick. Check your connection and try again.')})})()
+javascript:(function(){if(window.__tap){window.__tap.show();return}var U='https://raw.githubusercontent.com/enzikami2/pick-list-data/main/assistedpick.js';function run(c){var x=document.createElement('script');x.textContent=c;document.body.appendChild(x);x.remove()}fetch(U,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){if(c.indexOf('__tap')<0)throw 0;try{localStorage.setItem('tap_full',c)}catch(e){}run(c)}).catch(function(){var c=localStorage.getItem('tap_full');if(c)run(c);else alert('Could not load Assisted Pick. Check your connection and try again.')})})()
 ```
 
 **Android phone (Chrome)**

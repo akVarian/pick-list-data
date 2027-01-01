@@ -1,0 +1,31 @@
+name: Save imported decks
+on:
+  workflow_dispatch:
+    inputs:
+      data:
+        description: Deck totals sent by the Pick List
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: save-import
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/save-import.mjs
+        env:
+          DATA: ${{ inputs.data }}
+      - name: Commit
+        run: |
+          git config user.name "pick-list-bot"
+          git config user.email "pick-list-bot@users.noreply.github.com"
+          git add data/op-import.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Import One Piece Top Decks $(date -u +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1

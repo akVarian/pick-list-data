@@ -25,7 +25,7 @@ For picking orders on your phone, see [Assisted Pick](ASSISTEDPICK.md).
 Copy this whole line. It's the bookmark's URL:
 
 ```
-javascript:(function(){if(window.__ptl){window.__ptl.show();return}var U='https://raw.githubusercontent.com/akVarian/pick-list-data/main/picklist.js';function run(c){var x=document.createElement('script');x.textContent=c;document.body.appendChild(x);x.remove()}fetch(U,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){if(c.indexOf('__ptl')<0)throw 0;try{localStorage.setItem('ptl_full',c)}catch(e){}run(c)}).catch(function(){var c=localStorage.getItem('ptl_full');if(c)run(c);else alert('Could not load Pick List. Check your connection and try again.')})})()
+javascript:(function(){if(window.__ptl){window.__ptl.show();return}var U='https://raw.githubusercontent.com/enzikami2/pick-list-data/main/picklist.js';function run(c){var x=document.createElement('script');x.textContent=c;document.body.appendChild(x);x.remove()}fetch(U,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(c){if(c.indexOf('__ptl')<0)throw 0;try{localStorage.setItem('ptl_full',c)}catch(e){}run(c)}).catch(function(){var c=localStorage.getItem('ptl_full');if(c)run(c);else alert('Could not load Pick List. Check your connection and try again.')})})()
 ```
 
 **Computer (Chrome)**
@@ -78,7 +78,8 @@ Open **Settings**. Your choices are saved separately for each game on each devic
   2. Tap **Copy decks**.
   3. Go back to Pick List on TCGTracking, choose One Piece, then **Settings → Import Top Decks**.
 
-  Repeat whenever you want newer decks. Each import replaces the last one and is saved on that device only.
+  Repeat whenever you want newer decks. Each import replaces the last one.
+- *Save imports to GitHub* (repo owner only): with a key saved here, each import's card totals also go to this repo, and every device loads them. The key is a fine-grained token for this repo only, with **Actions: Read and write**. It stays in that browser. Without a key, imports stay on your device.
 - *Copy settings* / *Paste settings*: copy your rules to another device.
 
 ---

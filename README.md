@@ -73,6 +73,12 @@ Open **Settings**. Your choices are saved separately for each game on each devic
 **Data**
 - *Refresh inventory*: reloads your TCGTracking stock.
 - *Refresh top decks*: reloads tournament data.
+- *Import Top Decks* (One Piece): adds Regional, Treasure Cup and store event decks from onepiecetopdecks.com.
+  1. Open the newest **English** deck list on onepiecetopdecks.com and run the Pick List bookmark there.
+  2. Tap **Copy decks**.
+  3. Go back to Pick List on TCGTracking, choose One Piece, then **Settings → Import Top Decks**.
+
+  Repeat whenever you want newer decks. Each import replaces the last one and is saved on that device only.
 - *Copy settings* / *Paste settings*: copy your rules to another device.
 
 ---
